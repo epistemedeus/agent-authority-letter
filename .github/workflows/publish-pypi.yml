@@ -1,0 +1,32 @@
+name: Publish verifier 0.1.0 to PyPI
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  publish:
+    if: github.repository == 'epistemedeus/agent-authority-letter' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+    steps:
+      - name: Download and verify the qualified GitHub release
+        shell: bash
+        run: |
+          mkdir dist
+          cd dist
+          release=https://github.com/epistemedeus/agent-authority-letter/releases/download/v0.1.0
+          wheel=agent_authority_letter-0.1.0-py3-none-any.whl
+          sdist=agent_authority_letter-0.1.0.tar.gz
+          for asset in "$wheel" "$sdist"; do
+            curl --proto '=https' --fail --silent --show-error --location --retry 3 \
+              --max-time 60 --output "$asset" "$release/$asset"
+          done
+          printf '%s  %s\n' \
+            2fe8c1f64cc0bb9f4471e67611dc1085e0a2eba6bf6df1fa5b3164bb4606428c "$wheel" \
+            1fe2e2754e14249ea6f7f49118c77155c26c6bac59d142274274a9c6de5c4fa7 "$sdist" \
+            | sha256sum --check --strict
+      - name: Publish the verified distributions
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
